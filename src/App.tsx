@@ -102,7 +102,18 @@ export default function App() {
 
   const [googleApiKey, setGoogleApiKey] = useState(() => {
     try {
-      return localStorage.getItem(SETTINGS_KEY) || '';
+      const raw = localStorage.getItem(SETTINGS_KEY) || '';
+      if (raw.startsWith('{')) return JSON.parse(raw).googleApiKey || '';
+      return raw;
+    } catch {
+      return '';
+    }
+  });
+  const [kaggleUrl, setKaggleUrl] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY) || '';
+      if (raw.startsWith('{')) return JSON.parse(raw).kaggleUrl || '';
+      return '';
     } catch {
       return '';
     }
@@ -146,11 +157,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SETTINGS_KEY, googleApiKey);
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ googleApiKey, kaggleUrl }));
     } catch {
       // ignore
     }
-  }, [googleApiKey]);
+  }, [googleApiKey, kaggleUrl]);
 
   // Keyboard shortcuts: N = new task, / = focus search, 1-5 = switch tabs
   useEffect(() => {
@@ -685,7 +696,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Google API Settings Modal */}
+      {/* Google API & Kaggle GPU Settings Modal */}
       {showGoogleModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
@@ -696,18 +707,48 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-semibold text-[#EAE8DD]">
-              Google Gemini API (AI Subtask Breakdown)
+              AI Subtask Breakdown (Google Gemini / Kaggle GPU)
             </h3>
-            <p className="text-xs text-[#A5A79D] leading-relaxed">
-              Optional: Paste your Google AI Studio API key to automatically break any ticket into actionable subtasks inside the task modal.
-            </p>
-            <input
-              type="password"
-              value={googleApiKey}
-              onChange={(e) => setGoogleApiKey(e.target.value)}
-              placeholder="AIza..."
-              className="w-full bg-[#0B0D0A] border border-[rgba(201,195,157,0.18)] rounded-xl px-3.5 py-2 text-xs font-mono text-[#EAE8DD] outline-none"
-            />
+            <div className="space-y-2">
+              <label className="block text-xs text-[#A5A79D]">
+                Google Gemini API Key (Optional)
+              </label>
+              <input
+                type="password"
+                value={googleApiKey}
+                onChange={(e) => setGoogleApiKey(e.target.value)}
+                placeholder="AIza..."
+                className="w-full bg-[#0B0D0A] border border-[rgba(201,195,157,0.18)] rounded-xl px-3.5 py-2 text-xs font-mono text-[#EAE8DD] outline-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs text-[#A5A79D]">
+                  Kaggle GPU Planner URL (Optional)
+                </label>
+                <a
+                  href="/kaggle/taskflow_ai_planner_kaggle.ipynb"
+                  download="taskflow_ai_planner_kaggle.ipynb"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A9B58A] hover:underline"
+                >
+                  <Download className="w-3 h-3" /> Download .ipynb
+                </a>
+              </div>
+              <input
+                type="url"
+                value={kaggleUrl}
+                onChange={(e) => setKaggleUrl(e.target.value)}
+                placeholder="https://xxxx.trycloudflare.com"
+                className="w-full bg-[#0B0D0A] border border-[rgba(201,195,157,0.18)] rounded-xl px-3.5 py-2 text-xs font-mono text-[#EAE8DD] outline-none"
+              />
+              <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#A5A79D] bg-[#0B0D0A] p-3 rounded-xl border border-[rgba(201,195,157,0.12)]">
+                <li>Download <code className="text-[#C5B889]">taskflow_ai_planner_kaggle.ipynb</code> above.</li>
+                <li>Import on <strong className="text-[#EAE8DD]">kaggle.com</strong> → Settings → <strong className="text-[#EAE8DD]">GPU T4 x2</strong> + <strong className="text-[#EAE8DD]">Internet</strong>.</li>
+                <li>Click <strong className="text-[#EAE8DD]">Run All</strong> and paste the <code className="text-[#A9B58A]">trycloudflare.com</code> URL above.</li>
+              </ol>
+            </div>
+
             <div className="flex justify-end">
               <button
                 onClick={() => setShowGoogleModal(false)}
@@ -729,6 +770,7 @@ export default function App() {
           defaultStatus={creatingColumn || 'backlog'}
           projectId={activeProjectId}
           googleApiKey={googleApiKey}
+          kaggleUrl={kaggleUrl}
           onClose={() => {
             setSelectedTask(null);
             setCreatingColumn(null);

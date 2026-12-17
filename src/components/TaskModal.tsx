@@ -21,6 +21,7 @@ interface TaskModalProps {
   defaultStatus?: TaskStatus;
   projectId: string;
   googleApiKey?: string;
+  kaggleUrl?: string;
   onClose: () => void;
   onSave: (task: TaskItem) => void;
   onDelete?: (taskId: string) => void;
@@ -33,6 +34,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   defaultStatus = 'backlog',
   projectId,
   googleApiKey,
+  kaggleUrl,
   onClose,
   onSave,
   onDelete,
@@ -102,6 +104,31 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               subtasks: [
                 ...prev.subtasks,
                 ...items.slice(0, 5).map((t: string, i: number) => ({
+                  id: `ai-s-${Date.now()}-${i}`,
+                  title: String(t),
+                  completed: false,
+                })),
+              ],
+            }));
+            setAiGenerating(false);
+            return;
+          }
+        }
+      }
+      if (kaggleUrl?.trim()) {
+        const kRes = await fetch(`${kaggleUrl.replace(/\/$/, '')}/breakdown`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: draft.title, description: draft.description }),
+        }).catch(() => null);
+        if (kRes && kRes.ok) {
+          const kData = await kRes.json();
+          if (Array.isArray(kData.subtasks) && kData.subtasks.length > 0) {
+            setDraft((prev) => ({
+              ...prev,
+              subtasks: [
+                ...prev.subtasks,
+                ...kData.subtasks.slice(0, 5).map((t: string, i: number) => ({
                   id: `ai-s-${Date.now()}-${i}`,
                   title: String(t),
                   completed: false,
